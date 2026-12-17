@@ -22,7 +22,7 @@ data "aws_ami" "amazon_linux" {
 # Register the administrator's public SSH key
 resource "aws_key_pair" "administrator" {
   key_name   = "${var.project_name}-key"
-  public_key = file(pathexpand(var.ssh_public_key_path))
+  public_key = var.ssh_public_key != null ? var.ssh_public_key : file(pathexpand(var.ssh_public_key_path))
 }
 
 # Create the application server
@@ -35,6 +35,7 @@ resource "aws_instance" "application" {
 
   associate_public_ip_address = true
   key_name                    = aws_key_pair.administrator.key_name
+  iam_instance_profile = "LabInstanceProfile"
 
   # Configure the server during its first startup
   user_data = file("${path.module}/user-data.sh")

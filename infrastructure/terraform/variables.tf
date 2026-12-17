@@ -81,3 +81,9 @@ variable "db_password" {
     error_message = "Database password must contain at least 16 characters."
   }
 }
+
+variable "ssh_public_key" {
+  description = "SSH public key supplied by the deployment pipeline"
+  type = string
+  default = null
+}
