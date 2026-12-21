@@ -159,14 +159,25 @@ jobs:
         env:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
         run: |
+          umask 077
+
+          PARAMETER_FILE=$(mktemp)
+
+          trap 'rm -f "$PARAMETER_FILE"' EXIT
+
           jq -n '{
             Name: "/premierpredict/production/db-password",
             Value: env.DB_PASSWORD,
             Type: "SecureString",
             Tier: "Standard",
             Overwrite: true
-          }' | aws ssm put-parameter \
-            --cli-input-json file:///dev/stdin
+          }' > "$PARAMETER_FILE"
+
+          jq -e '.Value | type == "string" and length > 0' \
+            "$PARAMETER_FILE" > /dev/null
+
+          aws ssm put-parameter \
+            --cli-input-json "file://$PARAMETER_FILE"
 
       - name: Upload application artifacts
         run: |
