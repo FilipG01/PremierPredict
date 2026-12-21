@@ -38,7 +38,11 @@ resource "aws_instance" "application" {
   iam_instance_profile = "LabInstanceProfile"
 
   # Configure the server during its first startup
-  user_data = file("${path.module}/user-data.sh")
+  user_data = templatefile("${path.module}/user-data.sh", {
+    service_config = file("${path.module}/premierpredict.service")
+    nginx_config = file("${path.module}/nginx.conf")
+  })
+  user_data_replace_on_change = true
 
   # Require secure instance metadata access
   metadata_options {

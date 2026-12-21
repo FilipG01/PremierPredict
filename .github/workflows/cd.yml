@@ -1,0 +1,297 @@
+name: PremierPredict CD
+
+on:
+  workflow_run:
+    workflows: ["PremierPredict CI"]
+    types: [completed]
+    branches: [main]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: premierpredict-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy PremierPredict to AWS
+
+    if: |
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       vars.DEPLOYMENT_ENABLED == 'true')
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: premierpredict_test
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test_user -d premierpredict_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      RELEASE_ID: ${{ github.event.workflow_run.head_sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build and test backend
+        working-directory: backend
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_NAME: premierpredict_test
+          DB_USERNAME: test_user
+          DB_PASSWORD: test_password
+        run: |
+          chmod +x mvnw
+          ./mvnw clean verify
+
+      - name: Build and validate frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Package application artifacts
+        run: |
+          mkdir -p release
+
+          cp backend/target/*.jar release/backend.jar
+
+          tar -czf release/frontend.tar.gz \
+            -C frontend/dist .
+
+          cp infrastructure/terraform/deploy.sh release/deploy.sh
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - name: Initialise Terraform
+        working-directory: infrastructure/terraform
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          terraform init \
+            -input=false \
+            -backend-config="bucket=$TF_STATE_BUCKET"
+
+      - name: Validate Terraform
+        working-directory: infrastructure/terraform
+        run: terraform validate
+
+      - name: Plan infrastructure
+        working-directory: infrastructure/terraform
+        env:
+          TF_VAR_aws_region: ${{ vars.AWS_REGION }}
+          TF_VAR_admin_ip: ${{ vars.ADMIN_IP }}
+          TF_VAR_ssh_public_key: ${{ vars.SSH_PUBLIC_KEY }}
+          TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}
+        run: |
+          terraform plan \
+            -input=false \
+            -out=deployment.tfplan
+
+      - name: Provision AWS infrastructure
+        working-directory: infrastructure/terraform
+        run: |
+          terraform apply \
+            -input=false \
+            deployment.tfplan
+
+      - name: Retrieve infrastructure outputs
+        working-directory: infrastructure/terraform
+        run: |
+          echo "INSTANCE_ID=$(terraform output -raw application_instance_id)" >> "$GITHUB_ENV"
+          echo "APPLICATION_URL=$(terraform output -raw application_url)" >> "$GITHUB_ENV"
+          echo "DEPLOYMENT_BUCKET=$(terraform output -raw deployment_bucket_name)" >> "$GITHUB_ENV"
+          echo "DB_HOST=$(terraform output -raw database_host)" >> "$GITHUB_ENV"
+          echo "DB_PORT=$(terraform output -raw database_port)" >> "$GITHUB_ENV"
+          echo "DB_NAME=$(terraform output -raw database_name)" >> "$GITHUB_ENV"
+          echo "DB_USERNAME=$(terraform output -raw database_username)" >> "$GITHUB_ENV"
+
+      - name: Store encrypted database password
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          jq -n '{
+            Name: "/premierpredict/production/db-password",
+            Value: env.DB_PASSWORD,
+            Type: "SecureString",
+            Tier: "Standard",
+            Overwrite: true
+          }' | aws ssm put-parameter \
+            --cli-input-json file:///dev/stdin
+
+      - name: Upload application artifacts
+        run: |
+          aws s3 cp release/ \
+            "s3://$DEPLOYMENT_BUCKET/releases/$RELEASE_ID/" \
+            --recursive
+
+      - name: Wait for EC2 Systems Manager connection
+        run: |
+          for attempt in $(seq 1 60); do
+
+            STATUS=$(aws ssm describe-instance-information \
+              --filters "Key=InstanceIds,Values=$INSTANCE_ID" \
+              --query "InstanceInformationList[0].PingStatus" \
+              --output text)
+
+            if [ "$STATUS" = "Online" ]; then
+              echo "EC2 instance is online"
+              exit 0
+            fi
+
+            echo "Waiting for Systems Manager connection..."
+            sleep 10
+          done
+
+          echo "EC2 instance failed to connect to Systems Manager"
+          exit 1
+
+      - name: Execute remote deployment
+        run: |
+          printf -v DEPLOY_COMMAND '%q ' \
+            bash /tmp/premierpredict-deploy.sh \
+            "$DEPLOYMENT_BUCKET" \
+            "$RELEASE_ID" \
+            "$DB_HOST" \
+            "$DB_PORT" \
+            "$DB_NAME" \
+            "$DB_USERNAME" \
+            "$AWS_REGION"
+
+          printf -v DOWNLOAD_COMMAND '%q ' \
+            aws s3 cp \
+            "s3://$DEPLOYMENT_BUCKET/releases/$RELEASE_ID/deploy.sh" \
+            /tmp/premierpredict-deploy.sh \
+            --region "$AWS_REGION"
+
+          PARAMETERS=$(jq -n \
+            --arg download "$DOWNLOAD_COMMAND" \
+            --arg deploy "$DEPLOY_COMMAND" \
+            '{
+              commands: [
+                "set -e",
+                "cloud-init status --wait",
+                $download,
+                $deploy
+              ],
+              executionTimeout: ["900"]
+            }')
+
+          COMMAND_ID=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --comment "Deploy PremierPredict" \
+            --parameters "$PARAMETERS" \
+            --query "Command.CommandId" \
+            --output text)
+
+          echo "COMMAND_ID=$COMMAND_ID" >> "$GITHUB_ENV"
+
+      - name: Verify remote deployment
+        run: |
+          for attempt in $(seq 1 90); do
+
+            STATUS=$(aws ssm list-command-invocations \
+              --command-id "$COMMAND_ID" \
+              --instance-id "$INSTANCE_ID" \
+              --query "CommandInvocations[0].Status" \
+              --output text)
+
+            echo "Deployment status: $STATUS"
+
+            case "$STATUS" in
+              Success)
+                aws ssm get-command-invocation \
+                  --command-id "$COMMAND_ID" \
+                  --instance-id "$INSTANCE_ID" \
+                  --query "StandardOutputContent" \
+                  --output text
+
+                exit 0
+                ;;
+
+              Failed|Cancelled|TimedOut|Cancelling)
+                aws ssm get-command-invocation \
+                  --command-id "$COMMAND_ID" \
+                  --instance-id "$INSTANCE_ID" \
+                  --query "StandardErrorContent" \
+                  --output text
+
+                exit 1
+                ;;
+            esac
+
+            sleep 10
+          done
+
+          echo "Deployment verification timed out"
+          exit 1
+
+      - name: Verify public application
+        run: |
+          curl --fail --silent --show-error \
+            --retry 5 \
+            --max-time 10 \
+            "$APPLICATION_URL/" > /dev/null
+
+          echo "PremierPredict is publicly accessible"
+          echo "Application URL: $APPLICATION_URL"
+
+      - name: Generate deployment summary
+        run: |
+          echo "## PremierPredict Deployment" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Status: Successful" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Release: $RELEASE_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Application URL: $APPLICATION_URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "- EC2 instance: $INSTANCE_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Backend health check: Passed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Frontend availability check: Passed" >> "$GITHUB_STEP_SUMMARY"

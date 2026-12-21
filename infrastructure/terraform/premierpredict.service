@@ -1,0 +1,18 @@
+[Unit]
+Description=PremierPredict Spring Boot Backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=premierpredict
+Group=premierpredict
+WorkingDirectory=/opt/premierpredict/backend
+EnvironmentFile=/etc/premierpredict/backend.env
+ExecStart=/usr/bin/java -jar /opt/premierpredict/backend/backend.jar
+Restart=on-failure
+RestartSec=10
+SuccessExitStatus=143
+
+[Install]
+WantedBy=multi-user.target
