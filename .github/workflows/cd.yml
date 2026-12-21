@@ -47,6 +47,7 @@ jobs:
 
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
+      DEPLOYMENT_BUCKET: ${{ vars.DEPLOYMENT_BUCKET }}
       RELEASE_ID: ${{ github.event.workflow_run.head_sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
 
     steps:
@@ -149,7 +150,6 @@ jobs:
         run: |
           echo "INSTANCE_ID=$(terraform output -raw application_instance_id)" >> "$GITHUB_ENV"
           echo "APPLICATION_URL=$(terraform output -raw application_url)" >> "$GITHUB_ENV"
-          echo "DEPLOYMENT_BUCKET=$(terraform output -raw deployment_bucket_name)" >> "$GITHUB_ENV"
           echo "DB_HOST=$(terraform output -raw database_host)" >> "$GITHUB_ENV"
           echo "DB_PORT=$(terraform output -raw database_port)" >> "$GITHUB_ENV"
           echo "DB_NAME=$(terraform output -raw database_name)" >> "$GITHUB_ENV"

@@ -71,11 +71,6 @@ output "database_jdbc_url" {
   value       = "jdbc:postgresql://${aws_db_instance.database.address}:${aws_db_instance.database.port}/${aws_db_instance.database.db_name}"
 }
 
-output "deployment_bucket_name" {
-  description = "S3 bucket used to store deployment artifacts"
-  value = aws_s3_bucket.deployment.id
-}
-
 output "database_username" {
   description = "PostgreSQL database username"
   value = aws_db_instance.database.username
