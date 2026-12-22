@@ -1,17 +1,42 @@
+import { Routes, Route, Navigate } from 'react-router-dom'
+
+import Navbar from './components/Navbar'
+import ProtectedRoute from './components/ProtectedRoute'
+
+import Login from './pages/Login'
+import Register from './pages/Register'
+import Dashboard from './pages/Dashboard'
+
 import './App.css'
 
-function App() {
-  return (
-      <main>
-        <h1>PremierPredict</h1>
+export default function App() {
+    return (
+        <>
+            <Navbar />
 
-        <h2>Premier League Prediction Platform</h2>
+            <main>
+                <Routes>
 
-        <p>Application currently under development.</p>
+                    <Route path="/login" element={<Login />} />
 
-        <p>Automated CI/CD deployment test.</p>
-      </main>
-  )
+                    <Route path="/register" element={<Register />} />
+
+                    <Route
+                        path="/"
+                        element={
+                            <ProtectedRoute>
+                                <Dashboard />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="*"
+                        element={<Navigate to="/" replace />}
+                    />
+
+                </Routes>
+            </main>
+        </>
+    )
 }
-
-export default App
