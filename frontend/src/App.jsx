@@ -9,6 +9,8 @@ import Dashboard from './pages/Dashboard'
 import Fixtures from './pages/Fixtures'
 import Standings from './pages/Standings'
 import GameweekResults from './pages/GameweekResults'
+import Admin from './pages/Admin'
+import AdminRoute from './components/AdminRoute'
 
 import './App.css'
 
@@ -57,6 +59,15 @@ export default function App() {
                             <ProtectedRoute>
                                 <GameweekResults />
                             </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="/admin"
+                        element={
+                            <AdminRoute>
+                                <Admin />
+                            </AdminRoute>
                         }
                     />
 

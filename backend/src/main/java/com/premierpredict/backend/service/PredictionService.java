@@ -3,6 +3,7 @@ package com.premierpredict.backend.service;
 import com.premierpredict.backend.dto.PredictionRequest;
 import com.premierpredict.backend.dto.PredictionResponse;
 import com.premierpredict.backend.model.*;
+import com.premierpredict.backend.model.UserRole;
 import com.premierpredict.backend.repository.FixtureRepository;
 import com.premierpredict.backend.repository.PredictionRepository;
 import com.premierpredict.backend.repository.UserRepository;
@@ -183,6 +184,13 @@ public class PredictionService {
     }
 
     private void validateMembership(User user) {
+        if (user.getRole() == UserRole.ADMIN) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Administrators cannot submit predictions"
+            );
+        }
         if (user.getMembershipStatus() != MembershipStatus.ACTIVE) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,

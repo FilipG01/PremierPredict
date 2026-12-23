@@ -45,6 +45,14 @@ export default function Navbar() {
                                 Results
                             </Link>
 
+                            {user?.role === 'ADMIN' && (
+
+                                <Link className="nav-link text-white" to="/admin">
+                                    Administration
+                                </Link>
+
+                            )}
+
                             <span className="text-white">
                                 {user.displayName}
                             </span>

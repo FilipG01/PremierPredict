@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import PredictionForm from './PredictionForm'
+import useAuth from '../context/useAuth'
 
 export default function FixtureCard({fixture, prediction, onPredictionChange}) {
 
@@ -23,6 +24,11 @@ export default function FixtureCard({fixture, prediction, onPredictionChange}) {
     const hasResult = finished
         && fixture.homeScore !== null
         && fixture.awayScore !== null
+
+    const { user } = useAuth()
+
+    const canParticipate = user?.role === 'PARTICIPANT'
+        && user?.membershipStatus === 'ACTIVE'
 
     function getStatusLabel() {
         switch (fixture.status) {
@@ -125,13 +131,15 @@ export default function FixtureCard({fixture, prediction, onPredictionChange}) {
                             Predictions closed
                         </span>
                     )}
-                    <PredictionForm
-                        key={`${fixture.id}-${prediction?.id ?? 'new'}`}
-                        fixture={fixture}
-                        prediction={prediction}
-                        predictionOpen={predictionOpen}
-                        onPredictionChange={onPredictionChange}
-                    />
+                    {user?.role === 'PARTICIPANT' && (
+                        <PredictionForm
+                            key={`${fixture.id}-${prediction?.id ?? 'new'}`}
+                            fixture={fixture}
+                            prediction={prediction}
+                            predictionOpen={predictionOpen && canParticipate}
+                            onPredictionChange={onPredictionChange}
+                        />
+                    )}
 
                 </div>
 

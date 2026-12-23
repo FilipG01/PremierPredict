@@ -4,6 +4,7 @@ import com.premierpredict.backend.dto.StandingsResponse;
 import com.premierpredict.backend.model.GameweekBonus;
 import com.premierpredict.backend.model.MembershipStatus;
 import com.premierpredict.backend.model.User;
+import com.premierpredict.backend.model.UserRole;
 import com.premierpredict.backend.repository.FixtureRepository;
 import com.premierpredict.backend.repository.GameweekBonusRepository;
 import com.premierpredict.backend.repository.PredictionRepository;
@@ -75,6 +76,10 @@ public class StandingsService {
                 .findByMembershipStatus(MembershipStatus.ACTIVE);
 
         for (User user : activeUsers) {
+
+            if (user.getRole() == UserRole.ADMIN) {
+                continue;
+            }
 
             statistics.put(
                     user.getId(),

@@ -15,6 +15,21 @@ export default function Dashboard() {
                 </p>
             </div>
 
+            {user?.role === 'ADMIN' && (
+                <div className="card p-4 mb-4">
+                    <h4>League Administration</h4>
+                    <p>
+                        Manage participant accounts and synchronise
+                        Premier League data.
+                    </p>
+                    <div>
+                        <Link to="/admin" className="btn btn-premier">
+                            Manage League
+                        </Link>
+                    </div>
+                </div>
+            )}
+
             {user.membershipStatus === 'PENDING' && (
                 <div className="alert alert-warning">
                     Your account is awaiting administrator approval.

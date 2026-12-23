@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { getCurrentGameweek, getFixtures } from '../api/fixtureApi'
 import FixtureCard from '../components/FixtureCard'
+import useAuth from '../context/useAuth'
 import { getPredictions } from '../api/predictionApi'
 
 export default function Fixtures() {
@@ -11,6 +12,7 @@ export default function Fixtures() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
     const [predictions, setPredictions] = useState([])
+    const { user } = useAuth()
 
     // Retrieve the current season and gameweek.
     useEffect(() => {
@@ -102,6 +104,20 @@ export default function Fixtures() {
                 </p>
 
             </div>
+
+            {user?.membershipStatus === 'PENDING' && (
+                <div className="alert alert-warning">
+                    Your account is awaiting administrator approval.
+                    You cannot submit predictions yet.
+                </div>
+            )}
+
+            {user?.membershipStatus === 'INACTIVE' && (
+                <div className="alert alert-secondary">
+                    Your league membership is inactive.
+                    You cannot submit or modify predictions.
+                </div>
+            )}
 
             {matchday !== null && (
                 <div className="card shadow-sm mb-4">
