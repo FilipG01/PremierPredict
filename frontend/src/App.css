@@ -115,3 +115,33 @@
     gap: 8px;
   }
 }
+
+/* Prediction management */
+
+.prediction-section {
+  margin-top: 16px;
+  padding: 16px;
+  background-color: #f5f6f8;
+  border-radius: 8px;
+}
+
+.prediction-inputs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.prediction-input {
+  width: 65px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.prediction-saved-score {
+  font-size: 26px;
+  font-weight: bold;
+  color: #37003c;
+  margin: 8px 0 12px;
+}

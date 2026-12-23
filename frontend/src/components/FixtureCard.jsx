@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
+import PredictionForm from './PredictionForm'
 
-export default function FixtureCard({ fixture }) {
+export default function FixtureCard({fixture, prediction, onPredictionChange}) {
 
     const [currentTime, setCurrentTime] = useState(() => Date.now())
 
@@ -13,6 +14,9 @@ export default function FixtureCard({ fixture }) {
     }, [])
 
     const kickoff = new Date(fixture.kickoffTime)
+
+    const predictionOpen = fixture.predictionOpen
+        && kickoff.getTime() > currentTime
 
     const finished = fixture.status === 'FINISHED'
 
@@ -112,8 +116,7 @@ export default function FixtureCard({ fixture }) {
 
                 <div className="text-center">
 
-                    {fixture.predictionOpen
-                    && kickoff.getTime() > currentTime ? (
+                    {predictionOpen ? (
                         <span className="badge text-bg-success">
                             Predictions open
                         </span>
@@ -122,6 +125,13 @@ export default function FixtureCard({ fixture }) {
                             Predictions closed
                         </span>
                     )}
+                    <PredictionForm
+                        key={`${fixture.id}-${prediction?.id ?? 'new'}`}
+                        fixture={fixture}
+                        prediction={prediction}
+                        predictionOpen={predictionOpen}
+                        onPredictionChange={onPredictionChange}
+                    />
 
                 </div>
 

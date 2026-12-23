@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { getCurrentGameweek, getFixtures } from '../api/fixtureApi'
 import FixtureCard from '../components/FixtureCard'
+import { getPredictions } from '../api/predictionApi'
 
 export default function Fixtures() {
 
@@ -9,6 +10,7 @@ export default function Fixtures() {
     const [fixtures, setFixtures] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
+    const [predictions, setPredictions] = useState([])
 
     // Retrieve the current season and gameweek.
     useEffect(() => {
@@ -23,7 +25,7 @@ export default function Fixtures() {
             })
     }, [])
 
-    // Retrieve fixtures whenever the selected gameweek changes.
+// Retrieve fixtures and personal prdictions for the gameweek.
     useEffect(() => {
 
         if (season === null || matchday === null) {
@@ -32,15 +34,20 @@ export default function Fixtures() {
 
         let active = true
 
-        getFixtures(season, matchday)
-            .then(data => {
+        Promise.all([
+            getFixtures(season, matchday),
+            getPredictions(season, matchday)
+        ])
+            .then(([fixtureData, predictionData]) => {
+
                 if (active) {
-                    setFixtures(data)
+                    setFixtures(fixtureData)
+                    setPredictions(predictionData)
                 }
             })
             .catch(() => {
                 if (active) {
-                    setError('Unable to retrieve fixtures.')
+                    setError('Unable to retrieve fixtures and predictions.')
                 }
             })
             .finally(() => {
@@ -49,7 +56,6 @@ export default function Fixtures() {
                 }
             })
 
-        // Prevent outdated requests from replacing newer results.
         return () => {
             active = false
         }
@@ -66,7 +72,20 @@ export default function Fixtures() {
         setLoading(true)
         setError('')
         setFixtures([])
+        setPredictions([])
         setMatchday(newMatchday)
+    }
+
+    function handlePredictionChange(fixtureId, prediction) {
+        setPredictions(previous => {
+            const updated = previous.filter(
+                item => item.fixtureId !== fixtureId
+            )
+            if (prediction) {
+                updated.push(prediction)
+            }
+            return updated
+        })
     }
 
     return (
@@ -171,7 +190,13 @@ export default function Fixtures() {
                                 className="col-12 col-lg-6"
                                 key={fixture.id}
                             >
-                                <FixtureCard fixture={fixture} />
+                                <FixtureCard
+                                    fixture={fixture}
+                                    prediction={predictions.find(
+                                        item => item.fixtureId === fixture.id
+                                    )}
+                                    onPredictionChange={handlePredictionChange}
+                                />
                             </div>
                         ))}
 
