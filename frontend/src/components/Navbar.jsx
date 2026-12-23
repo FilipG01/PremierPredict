@@ -32,9 +32,17 @@ export default function Navbar() {
                             <Link className="nav-link text-white" to="/">
                                 Dashboard
                             </Link>
-                            
+
                             <Link className="nav-link text-white" to="/fixtures">
                                 Fixtures
+                            </Link>
+
+                            <Link className="nav-link" to="/standings">
+                                Standings
+                            </Link>
+
+                            <Link className="nav-link text-white" to="/results">
+                                Results
                             </Link>
 
                             <span className="text-white">

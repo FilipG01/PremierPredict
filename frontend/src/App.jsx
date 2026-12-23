@@ -7,6 +7,8 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import Fixtures from './pages/Fixtures'
+import Standings from './pages/Standings'
+import GameweekResults from './pages/GameweekResults'
 
 import './App.css'
 
@@ -36,6 +38,24 @@ export default function App() {
                         element={
                             <ProtectedRoute>
                                 <Fixtures />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="/standings"
+                        element={
+                            <ProtectedRoute>
+                                <Standings />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="/results"
+                        element={
+                            <ProtectedRoute>
+                                <GameweekResults />
                             </ProtectedRoute>
                         }
                     />
