@@ -137,6 +137,8 @@ public class PredictionService {
                 request.predictedAwayScore()
         );
 
+        prediction.markUpdated();
+
         return toResponse(
                 predictionRepository.saveAndFlush(prediction)
         );
@@ -210,13 +212,17 @@ public class PredictionService {
     }
 
     private PredictionResponse toResponse(Prediction prediction) {
+
         return new PredictionResponse(
                 prediction.getId(),
                 prediction.getFixture().getId(),
                 prediction.getPredictedHomeScore(),
                 prediction.getPredictedAwayScore(),
                 prediction.getCreatedAt(),
-                prediction.getUpdatedAt()
+                prediction.getUpdatedAt(),
+                prediction.getScoreType(),
+                prediction.getPoints(),
+                prediction.getScoredAt()
         );
     }
 }

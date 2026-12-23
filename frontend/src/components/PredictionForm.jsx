@@ -152,6 +152,21 @@ export default function PredictionForm({
                         {prediction.predictedAwayScore}
                     </div>
 
+                    {prediction.scoreType && (
+                        <div className="prediction-result mb-3">
+                            <span className={
+                                `prediction-result-badge score-${prediction.scoreType.toLowerCase()}`
+                            }>
+                                {prediction.scoreType}
+                            </span>
+
+                            <span>
+                                {prediction.points}
+                                {prediction.points === 1 ? ' point' : ' points'}
+                            </span>
+                        </div>
+                    )}
+
                     {predictionOpen && (
                         <div className="d-flex justify-content-center gap-2">
 

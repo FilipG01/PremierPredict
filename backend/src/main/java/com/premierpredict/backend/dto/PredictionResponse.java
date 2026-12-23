@@ -1,5 +1,7 @@
 package com.premierpredict.backend.dto;
 
+import com.premierpredict.backend.scoring.ScoreType;
+
 import java.time.Instant;
 
 public record PredictionResponse(
@@ -8,6 +10,9 @@ public record PredictionResponse(
         Integer predictedHomeScore,
         Integer predictedAwayScore,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        ScoreType scoreType,
+        Integer points,
+        Instant scoredAt
 ) {
 }

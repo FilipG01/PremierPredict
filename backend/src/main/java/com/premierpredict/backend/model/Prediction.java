@@ -1,5 +1,7 @@
 package com.premierpredict.backend.model;
 
+import com.premierpredict.backend.scoring.ScoreType;
+
 import jakarta.persistence.*;
 import java.time.Instant;
 
@@ -31,6 +33,16 @@ public class Prediction {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "score_type", length = 2)
+    private ScoreType scoreType;
+
+    @Column(name = "points")
+    private Integer points;
+
+    @Column(name = "scored_at")
+    private Instant scoredAt;
+
     public Prediction() {
     }
 
@@ -54,8 +66,7 @@ public class Prediction {
     }
 
     // Update the timestamp whenever a prediction is modified.
-    @PreUpdate
-    public void preUpdate() {
+    public void markUpdated() {
         updatedAt = Instant.now();
     }
 
@@ -87,11 +98,39 @@ public class Prediction {
         return updatedAt;
     }
 
+    public ScoreType getScoreType() {
+        return scoreType;
+    }
+
+    public Integer getPoints() {
+        return points;
+    }
+
+    public Instant getScoredAt() {
+        return scoredAt;
+    }
+
     public void setPredictedHomeScore(Integer predictedHomeScore) {
         this.predictedHomeScore = predictedHomeScore;
     }
 
     public void setPredictedAwayScore(Integer predictedAwayScore) {
         this.predictedAwayScore = predictedAwayScore;
+    }
+
+    // Apply the calculated score to this prediction.
+    public void applyScore(ScoreType scoreType) {
+
+        this.scoreType = scoreType;
+        this.points = scoreType.getPoints();
+        this.scoredAt = Instant.now();
+    }
+
+    // Remove calculated points if the result is withdrawn.
+    public void clearScore() {
+
+        this.scoreType = null;
+        this.points = null;
+        this.scoredAt = null;
     }
 }

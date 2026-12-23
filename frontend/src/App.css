@@ -145,3 +145,34 @@
   color: #37003c;
   margin: 8px 0 12px;
 }
+
+/* Prediction scoring */
+
+.prediction-result {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.prediction-result-badge {
+  padding: 4px 10px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+
+.score-fs {
+  background-color: #d1e7dd;
+  color: #0f5132;
+}
+
+.score-hs {
+  background-color: #fff3cd;
+  color: #664d03;
+}
+
+.score-ns {
+  background-color: #f8d7da;
+  color: #842029;
+}

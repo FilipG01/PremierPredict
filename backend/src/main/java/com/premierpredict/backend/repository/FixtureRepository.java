@@ -27,6 +27,9 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
     @Query("SELECT MAX(f.season) FROM Fixture f")
     Optional<Integer> findLatestSeason();
 
+    @Query("SELECT DISTINCT f.season FROM Fixture f")
+    List<Integer> findAllSeasons();
+
     Optional<Fixture>
     findFirstBySeasonAndKickoffTimeGreaterThanEqualAndStatusInOrderByKickoffTimeAsc(
             Integer season,
