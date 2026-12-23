@@ -1,4 +1,5 @@
 import useAuth from '../context/useAuth'
+import { Link } from 'react-router-dom'
 
 export default function Dashboard() {
     const { user } = useAuth()
@@ -63,11 +64,18 @@ export default function Dashboard() {
 
             <div className="card shadow-sm mt-4">
                 <div className="card-body">
-                    <h4>Upcoming fixtures</h4>
 
-                    <p className="text-secondary mb-0">
-                        Football data integration coming soon.
+                    <h4>Premier League Fixtures</h4>
+
+                    <p className="text-secondary">
+                        Browse upcoming matches, kickoff times
+                        and previous gameweek results.
                     </p>
+
+                    <Link className="btn btn-premier" to="/fixtures">
+                        View fixtures
+                    </Link>
+
                 </div>
             </div>
 

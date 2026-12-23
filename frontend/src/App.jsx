@@ -6,6 +6,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
+import Fixtures from './pages/Fixtures'
 
 import './App.css'
 
@@ -26,6 +27,15 @@ export default function App() {
                         element={
                             <ProtectedRoute>
                                 <Dashboard />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="/fixtures"
+                        element={
+                            <ProtectedRoute>
+                                <Fixtures />
                             </ProtectedRoute>
                         }
                     />

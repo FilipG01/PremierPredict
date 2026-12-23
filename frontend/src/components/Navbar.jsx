@@ -32,6 +32,10 @@ export default function Navbar() {
                             <Link className="nav-link text-white" to="/">
                                 Dashboard
                             </Link>
+                            
+                            <Link className="nav-link text-white" to="/fixtures">
+                                Fixtures
+                            </Link>
 
                             <span className="text-white">
                                 {user.displayName}

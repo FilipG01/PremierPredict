@@ -49,3 +49,69 @@
   border-color: #55005d;
   box-shadow: 0 0 0 0.2rem rgba(55, 0, 60, 0.15);
 }
+/* Fixture cards */
+
+.fixture-card {
+  border-radius: 12px;
+}
+
+.fixture-matchup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 110px;
+}
+
+.fixture-team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.team-crest {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.fixture-score {
+  font-size: 24px;
+  font-weight: bold;
+  color: #37003c;
+  white-space: nowrap;
+}
+
+.gameweek-select {
+  max-width: 180px;
+  min-width: 0;
+  text-align: center;
+}
+
+@media (max-width: 576px) {
+  .team-crest {
+    width: 45px;
+    height: 45px;
+  }
+
+  .fixture-team {
+    font-size: 13px;
+  }
+
+  .fixture-score {
+    font-size: 18px;
+  }
+
+  .gameweek-select {
+    font-size: 13px;
+  }
+
+  .fixture-matchup {
+    gap: 8px;
+  }
+}
