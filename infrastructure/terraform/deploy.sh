@@ -10,6 +10,7 @@ DB_PORT="$4"
 DB_NAME="$5"
 DB_USERNAME="$6"
 AWS_REGION="$7"
+ADMIN_EMAIL="$8"
 
 # Application directories
 APP_DIR="/opt/premierpredict"
@@ -47,15 +48,29 @@ tar -xzf "$TEMP_DIR/frontend.tar.gz" \
 test -s "$TEMP_DIR/backend.jar"
 test -f "$TEMP_DIR/frontend/index.html"
 
-# Retrieve the encrypted database password
-echo "Retrieving database configuration"
+# Retrieve encrypted application secrets
+echo "Retrieving application configuration"
 
-DB_PASSWORD=$(aws ssm get-parameter \
-    --name "/premierpredict/production/db-password" \
-    --with-decryption \
-    --query "Parameter.Value" \
-    --output text \
-    --region "$AWS_REGION")
+get_secret() {
+    aws ssm get-parameter \
+        --name "/premierpredict/production/$1" \
+        --with-decryption \
+        --query "Parameter.Value" \
+        --output text \
+        --region "$AWS_REGION"
+}
+
+DB_PASSWORD=$(get_secret db-password)
+FOOTBALL_API_KEY=$(get_secret football-api-key)
+ADMIN_PASSWORD=$(get_secret admin-password)
+
+# Validate configuration
+for name in DB_PASSWORD FOOTBALL_API_KEY ADMIN_PASSWORD ADMIN_EMAIL; do
+    if [[ -z "${!name}" || "${!name}" == *$'\n'* || "${!name}" == *$'\r'* ]]; then
+        echo "Missing or invalid configuration: $name"
+        exit 1
+    fi
+done
 
 # Create the protected backend environment file
 mkdir -p "$CONFIG_DIR"
@@ -63,23 +78,32 @@ chmod 700 "$CONFIG_DIR"
 
 umask 077
 
-# Escape characters that have special meaning in systemd environment files
-ESCAPED_PASSWORD=$(printf '%s' "$DB_PASSWORD" | sed 's/[\\"$`]/\\&/g')
+# Escape characters with special meaning in systemd environment files
+escape_env() {
+    printf '%s' "$1" | sed 's/[\\"$`]/\\&/g'
+}
 
-cat > "$CONFIG_DIR/backend.env" <<EOF
+cat > "$TEMP_DIR/backend.env" <<EOF
 DB_HOST=$DB_HOST
 DB_PORT=$DB_PORT
 DB_NAME=$DB_NAME
 DB_USERNAME=$DB_USERNAME
-DB_PASSWORD="$ESCAPED_PASSWORD"
+DB_PASSWORD="$(escape_env "$DB_PASSWORD")"
+FOOTBALL_API_KEY="$(escape_env "$FOOTBALL_API_KEY")"
+FOOTBALL_SYNC_ENABLED=true
+FOOTBALL_SYNC_ON_STARTUP=true
+ADMIN_EMAIL="$(escape_env "$ADMIN_EMAIL")"
+ADMIN_PASSWORD="$(escape_env "$ADMIN_PASSWORD")"
 SERVER_ADDRESS=127.0.0.1
 SERVER_PORT=8080
 EOF
 
-chown root:root "$CONFIG_DIR/backend.env"
-chmod 600 "$CONFIG_DIR/backend.env"
+install -o root -g root -m 600 \
+    "$TEMP_DIR/backend.env" "$CONFIG_DIR/backend.env"
 
-unset DB_PASSWORD ESCAPED_PASSWORD
+rm -f "$TEMP_DIR/backend.env"
+
+unset DB_PASSWORD FOOTBALL_API_KEY ADMIN_PASSWORD
 
 # Restore normal permissions for application files
 umask 022
